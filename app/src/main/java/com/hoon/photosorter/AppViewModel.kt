@@ -158,12 +158,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Pick(start, end)
     }
 
-    fun setBasketAutoClear(on: Boolean) {
+    fun changeBasketAutoClear(on: Boolean) {
         basketAutoClear = on
         PickRepo.setBasketAutoClear(getApplication(), on)
     }
 
-    fun setDefaultClearHours(hours: Int) {
+    fun changeDefaultClearHours(hours: Int) {
         defaultClearHours = hours
         PickRepo.setDefaultClearHours(getApplication(), hours)
     }

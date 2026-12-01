@@ -40,13 +40,13 @@ fun SettingsScreen(vm: AppViewModel) {
                     "자동으로 비우기",
                     "폴더를 비울 때 그 폴더의 바구니도 함께 비워요. 다음에 올릴 사진은 처음부터 골라요.",
                     selected = vm.basketAutoClear,
-                ) { vm.setBasketAutoClear(true) }
+                ) { vm.changeBasketAutoClear(true) }
                 Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(Track))
                 Choice(
                     "원할 때 비우기",
                     "폴더를 비워도 바구니는 남아요. 같은 사진을 다시 모을 수 있고, 바구니 화면의 ‘바구니 비우기’로 직접 비워요.",
                     selected = !vm.basketAutoClear,
-                ) { vm.setBasketAutoClear(false) }
+                ) { vm.changeBasketAutoClear(false) }
             }
 
             Column(
@@ -57,7 +57,7 @@ fun SettingsScreen(vm: AppViewModel) {
                     Text("새 폴더의 자동 비우기 시간", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("폴더마다 바꿀 수 있어요", fontSize = 13.sp, color = Muted)
                 }
-                ClearOptionRow(vm.defaultClearHours) { vm.setDefaultClearHours(it) }
+                ClearOptionRow(vm.defaultClearHours) { vm.changeDefaultClearHours(it) }
             }
         }
     }
