@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 fun AppViewModel.newFolder() {
     val used = folders.map { it.color }.toSet()
     val color = FolderColors.indices.firstOrNull { it !in used } ?: 0
-    editingFolder = PickFolder(-1L, "", color, photoOnly = false, clearHours = 24)
+    editingFolder = PickFolder(-1L, "", color, photoOnly = false, clearHours = defaultClearHours)
 }
 
 @Composable

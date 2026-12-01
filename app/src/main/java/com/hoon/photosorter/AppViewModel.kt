@@ -25,10 +25,14 @@ sealed interface Screen {
     data class Compare(val groupId: Long, val from: LocalDate) : Screen
     data object Review : Screen
     data object Trash : Screen
-    data class Pick(val date: LocalDate) : Screen
+    /** 고르기: 하루면 start == end, 기간이면 그 사이 사진을 이어서 본다 */
+    data class Pick(val start: LocalDate, val end: LocalDate) : Screen
+    data class PickCompare(val groupId: Long, val start: LocalDate, val end: LocalDate) : Screen
+    data object Range : Screen
     data class Basket(val folderId: Long) : Screen
     data class Collected(val folderId: Long) : Screen
     data object Folders : Screen
+    data object Settings : Screen
 }
 
 /** 시스템 휴지통이 없는 안드로이드 8~10(API 26~29)은 앱 자체 휴지통을 쓴다 */
@@ -60,6 +64,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var editingFolder by mutableStateOf<PickFolder?>(null)
     /** 사본을 만들거나 지우는 동안 보여줄 문구 */
     var busy by mutableStateOf<String?>(null); private set
+    var basketAutoClear by mutableStateOf(PickRepo.basketAutoClear(app)); private set
+    var defaultClearHours by mutableStateOf(PickRepo.defaultClearHours(app)); private set
     private val pickUndo = ArrayDeque<Triple<Long, Long, Boolean>>() // 폴더, 사진, 담았는지
 
     private val undoStack = ArrayDeque<Pair<Long, Decision?>>()
@@ -142,7 +148,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         canUndo = false
         pickUndo.clear()
         canUndoPick = false
-        screen = if (pickMode) Screen.Pick(date) else Screen.Sort(date)
+        screen = if (pickMode) Screen.Pick(date, date) else Screen.Sort(date)
+    }
+
+    /** 기간으로 고르기 */
+    fun openRange(start: LocalDate, end: LocalDate) {
+        pickUndo.clear()
+        canUndoPick = false
+        screen = Screen.Pick(start, end)
+    }
+
+    fun setBasketAutoClear(on: Boolean) {
+        basketAutoClear = on
+        PickRepo.setBasketAutoClear(getApplication(), on)
+    }
+
+    fun setDefaultClearHours(hours: Int) {
+        defaultClearHours = hours
+        PickRepo.setDefaultClearHours(getApplication(), hours)
+    }
+
+    fun emptyBasket(folderId: Long) = changeFolder(folderId) { it.copy(items = emptyList(), reordered = false) }
+
+    /** 비교 화면: 고른 사진만 담고 나머지는 넘긴 것으로 한다 */
+    fun pickGroup(folderId: Long, group: List<Long>, chosen: Set<Long>) {
+        group.forEach { pickUndo.addLast(Triple(folderId, it, it in chosen)) }
+        canUndoPick = group.isNotEmpty()
+        changeFolder(folderId) { f ->
+            val add = chosen.filter { it !in f.items }
+            f.copy(seen = f.seen + group, items = if (add.isEmpty()) f.items else ordered(f, f.items + add))
+        }
     }
 
     fun activeFolder(): PickFolder? = folders.find { it.id == activeFolderId } ?: folders.firstOrNull()
@@ -155,8 +190,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** 이 폴더에 담을 수 있는 그날 사진 (사진만 폴더면 동영상 제외) */
-    fun pickList(date: LocalDate, f: PickFolder) =
-        itemsFor(date).filter { !(f.photoOnly && it.kind == Kind.VIDEO) }
+    fun pickList(start: LocalDate, end: LocalDate, f: PickFolder) =
+        visible().filter { it.date >= start && it.date <= end && !(f.photoOnly && it.kind == Kind.VIDEO) }
+            .sortedBy { it.takenAt }
 
     fun pick(folderId: Long, mediaId: Long, add: Boolean) {
         pickUndo.addLast(Triple(folderId, mediaId, add))
@@ -173,8 +209,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** 이 날짜를 이 폴더 기준으로 처음부터 다시 본다 (바구니는 그대로) */
-    fun resetSeen(date: LocalDate, folderId: Long) {
-        val ids = itemsFor(date).map { it.id }.toSet()
+    fun resetSeen(start: LocalDate, end: LocalDate, folderId: Long) {
+        val ids = visible().filter { it.date >= start && it.date <= end }.map { it.id }.toSet()
         pickUndo.clear()
         canUndoPick = false
         changeFolder(folderId) { it.copy(seen = it.seen - ids) }
@@ -244,7 +280,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         busy = "비우는 중이에요"
         viewModelScope.launch {
-            val done = withContext(Dispatchers.IO) { PickRepo.clear(app, f) }
+            val done = withContext(Dispatchers.IO) { PickRepo.clear(app, f, clearBasket = basketAutoClear) }
             folders = folders.map { if (it.id == folderId) done else it }
             history = PickRepo.history(app)
             busy = null

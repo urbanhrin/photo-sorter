@@ -1,5 +1,14 @@
 package com.hoon.photosorter
 
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,9 +63,13 @@ fun BasketScreen(vm: AppViewModel, folderId: Long) {
     }
     val byId = remember(vm.items) { vm.items.associateBy { it.id } }
     val list = f.items.mapNotNull { byId[it] }
+    val context = LocalContext.current
+    var confirmEmpty by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar("바구니", null, goHome)
+        TopBar("바구니", null, goHome, action = if (!vm.basketAutoClear && f.items.isNotEmpty()) {
+            { TextButton(onClick = { confirmEmpty = true }) { Text("바구니 비우기", color = SundayRed, fontWeight = FontWeight.Bold) } }
+        } else null)
 
         // 폴더 탭
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -113,12 +126,55 @@ fun BasketScreen(vm: AppViewModel, folderId: Long) {
             ReorderGrid(vm, f, list, Modifier.weight(1f))
         }
 
-        BigButton(
-            if (f.copies.isEmpty()) "‘Swik ${f.name}’ 폴더로 모으기" else "다시 모으기 (사본 새로 만들기)",
-            TextMain, Bg, Modifier.fillMaxWidth().padding(16.dp),
-            enabled = list.isNotEmpty(),
-        ) { vm.collect(f.id) }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BigButton(
+                if (f.copies.isEmpty()) "‘Swik ${f.name}’ 폴더로 모으기" else "다시 모으기 (사본 새로 만들기)",
+                TextMain, Bg, Modifier.fillMaxWidth(),
+                enabled = list.isNotEmpty(),
+            ) { vm.collect(f.id) }
+            OutlinedButton(
+                onClick = { shareOriginals(context, list) },
+                enabled = list.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Track),
+            ) { Text("복사 없이 바로 공유하기", color = TextMain, fontSize = 15.sp) }
+        }
     }
+
+    if (confirmEmpty) {
+        AlertDialog(
+            onDismissRequest = { confirmEmpty = false },
+            title = { Text("‘${f.name}’ 바구니를 비울까요?") },
+            text = { Text("담아 둔 ${f.items.size}장이 바구니에서 빠져요. 사진은 그대로 있어요.") },
+            confirmButton = {
+                TextButton(onClick = { confirmEmpty = false; vm.emptyBasket(f.id) }) {
+                    Text("비우기", color = OnDel, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text("취소", color = TextSub) } },
+        )
+    }
+}
+
+/** 사본 없이 원본을 다른 앱으로 바로 보낸다 (받는 앱이 크기를 줄일 수 있음) */
+private fun shareOriginals(context: Context, list: List<MediaItem>) {
+    val uris = ArrayList(list.map { it.uri })
+    val type = when {
+        list.all { it.kind == Kind.IMAGE } -> "image/*"
+        list.all { it.kind == Kind.VIDEO } -> "video/*"
+        else -> "*/*"
+    }
+    val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        this.type = type
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        // 받는 앱이 사진을 읽을 수 있게 권한을 함께 넘긴다
+        clipData = ClipData.newUri(context.contentResolver, "photos", uris.first()).apply {
+            uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+        }
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    runCatching { context.startActivity(Intent.createChooser(send, "보낼 앱 고르기")) }
 }
 
 @Composable
@@ -204,5 +260,7 @@ private fun ReorderGrid(vm: AppViewModel, f: PickFolder, list: List<MediaItem>, 
         }
     }
 }
+
+private val SundayRed = androidx.compose.ui.graphics.Color(0xFFB4533F)
 
 private fun shortDate(d: java.time.LocalDate) = "${d.monthValue}월 ${d.dayOfMonth}일"

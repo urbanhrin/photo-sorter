@@ -25,6 +25,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -58,6 +64,9 @@ fun HomeScreen(vm: AppViewModel) {
                     else "남은 항목 ${kindItems.count { decisions[it.id] == null }}개",
                     color = Muted, fontSize = 14.sp,
                 )
+            }
+            IconButton(onClick = { vm.screen = Screen.Settings }) {
+                Icon(Icons.Filled.Settings, contentDescription = "설정", tint = TextSub)
             }
             // 안드로이드 8~10 에서만 보이는 앱 휴지통 입구
             if (USE_APP_TRASH && vm.trash.isNotEmpty()) {
@@ -133,6 +142,14 @@ fun HomeScreen(vm: AppViewModel) {
                 if (vm.folders.isNotEmpty()) {
                     TextButton(onClick = { vm.screen = Screen.Folders }) { Text("관리", color = TextSub, fontWeight = FontWeight.Bold) }
                 }
+            }
+            if (vm.folders.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { vm.screen = Screen.Range },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Track),
+                ) { Text("기간으로 고르기 (예: 이번 달 전체)", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
         }
 

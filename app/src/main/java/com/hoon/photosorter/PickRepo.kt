@@ -104,6 +104,14 @@ object PickRepo {
         prefs(ctx).edit().putString("folders", arr.toString()).apply()
     }
 
+    /** 설정: 폴더를 비울 때 바구니도 함께 비울지 (기본: 함께 비움) */
+    fun basketAutoClear(ctx: Context) = prefs(ctx).getBoolean("basketAutoClear", true)
+    fun setBasketAutoClear(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("basketAutoClear", on).apply()
+
+    /** 설정: 새 폴더의 자동 비우기 시간 (기본: 1일) */
+    fun defaultClearHours(ctx: Context) = prefs(ctx).getInt("defaultClearHours", 24)
+    fun setDefaultClearHours(ctx: Context, hours: Int) = prefs(ctx).edit().putInt("defaultClearHours", hours).apply()
+
     fun activeId(ctx: Context) = prefs(ctx).getLong("active", -1L)
     fun setActive(ctx: Context, id: Long) = prefs(ctx).edit().putLong("active", id).apply()
 
@@ -154,7 +162,8 @@ object PickRepo {
     /** 자동 비우기 시간이 지난 폴더를 비운다 (앱을 열 때와 예약 작업에서 부른다) */
     fun runDue(ctx: Context) {
         val now = System.currentTimeMillis()
-        load(ctx).filter { it.clearAt in 1..now }.forEach { clear(ctx, it) }
+        val clearBasket = basketAutoClear(ctx)
+        load(ctx).filter { it.clearAt in 1..now }.forEach { clear(ctx, it, clearBasket) }
     }
 
     fun schedule(ctx: Context, folder: PickFolder) {

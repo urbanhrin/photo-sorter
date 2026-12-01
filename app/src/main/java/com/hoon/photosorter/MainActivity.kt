@@ -88,7 +88,10 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Screen.Trash -> TrashScreen(vm)
-                            is Screen.Pick -> PickScreen(vm, s.date, onPlay = ::playVideo)
+                            is Screen.Pick -> PickScreen(vm, s.start, s.end, onPlay = ::playVideo)
+                            is Screen.PickCompare -> PickCompareScreen(vm, s.groupId, s.start, s.end)
+                            Screen.Range -> RangeScreen(vm)
+                            Screen.Settings -> SettingsScreen(vm)
                             is Screen.Basket -> BasketScreen(vm, s.folderId)
                             is Screen.Collected -> CollectedScreen(vm, s.folderId)
                             Screen.Folders -> FoldersScreen(vm)

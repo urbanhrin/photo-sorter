@@ -114,7 +114,7 @@ fun Pill(
 }
 
 @Composable
-fun TopBar(title: String, subtitle: String?, onBack: () -> Unit) {
+fun TopBar(title: String, subtitle: String?, onBack: () -> Unit, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = TextMain)
@@ -123,6 +123,7 @@ fun TopBar(title: String, subtitle: String?, onBack: () -> Unit) {
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             if (subtitle != null) Text(subtitle, color = Muted, fontSize = 13.sp)
         }
+        action?.invoke()
     }
 }
 

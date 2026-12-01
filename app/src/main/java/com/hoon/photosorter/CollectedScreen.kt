@@ -116,7 +116,13 @@ fun CollectedScreen(vm: AppViewModel, folderId: Long) {
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text("‘Swik ${f.name}’을 비울까요?") },
-            text = { Text("사본 ${f.copies.size}장을 지우고 바구니도 비워요. 원본 사진은 그대로 있어요.") },
+            text = {
+                Text(
+                    "사본 ${f.copies.size}장을 지우고 " +
+                        (if (vm.basketAutoClear) "바구니도 비워요." else "바구니는 남겨 둬요.") +
+                        " 원본 사진은 그대로 있어요.",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { confirm = false; vm.clearFolder(f.id) }) {
                     Text("비우기", color = OnDel, fontWeight = FontWeight.Bold)
