@@ -61,18 +61,18 @@ fun CollectedScreen(vm: AppViewModel, folderId: Long) {
 
         Column(Modifier.weight(1f).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(f.bg.copy(alpha = 0.35f)).padding(20.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(f.bg.copy(alpha = 0.16f)).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (f.copies.isNotEmpty()) {
-                    Text("${f.copies.size}장을 모았어요", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = f.fg)
+                    Text("${f.copies.size}장을 모았어요", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = f.bg)
                     Text(
                         "인스타그램, 카카오톡, 인화 앱 같은 곳에서 사진을 고를 때 ‘Swik ${f.name}’ 앨범을 열면 순서대로 들어 있어요.",
                         fontSize = 15.sp, color = TextSub, lineHeight = 23.sp,
                     )
                     Text("원본 사진은 그대로 있어요. 이 앨범엔 사본만 있어요.", fontSize = 13.sp, color = Muted)
                 } else {
-                    Text("모아 둔 사진이 없어요", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = f.fg)
+                    Text("모아 둔 사진이 없어요", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = f.bg)
                     Text("바구니에서 ‘폴더로 모으기’를 누르면 여기에 모여요.", fontSize = 14.sp, color = TextSub)
                 }
             }
@@ -125,7 +125,7 @@ fun CollectedScreen(vm: AppViewModel, folderId: Long) {
             },
             confirmButton = {
                 TextButton(onClick = { confirm = false; vm.clearFolder(f.id) }) {
-                    Text("비우기", color = OnDel, fontWeight = FontWeight.Bold)
+                    Text("비우기", color = DelText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("취소", color = TextSub) } },

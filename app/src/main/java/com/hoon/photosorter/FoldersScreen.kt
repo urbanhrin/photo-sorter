@@ -102,7 +102,7 @@ fun FoldersScreen(vm: AppViewModel) {
             text = { Text("바구니와 모아 둔 사본이 함께 지워져요. 원본 사진은 그대로 있어요.") },
             confirmButton = {
                 TextButton(onClick = { deleting = null; vm.deleteFolder(f.id) }) {
-                    Text("지우기", color = OnDel, fontWeight = FontWeight.Bold)
+                    Text("지우기", color = DelText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("취소", color = TextSub) } },

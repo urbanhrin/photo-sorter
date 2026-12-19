@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,71 +54,92 @@ fun SortScreen(vm: AppViewModel, date: LocalDate, onPlay: (MediaItem) -> Unit) {
     val goHome: () -> Unit = { vm.screen = Screen.Home }
     BackHandler(onBack = goHome)
 
-    Column(Modifier.fillMaxSize()) {
-        TopBar(date.label(), "${if (vm.kind == Kind.IMAGE) "사진" else "동영상"} · $done / ${list.size}", goHome)
-        LinearProgressIndicator(
-            progress = { if (list.isEmpty()) 1f else done.toFloat() / list.size },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(4.dp),
-            color = Keep,
-            trackColor = Track,
-        )
-
+    Box(Modifier.fillMaxSize().background(Bg)) {
         if (idx == -1) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            // 다 정리함: 마지막 사진을 어둡게 깔고 날짜 이동 창을 띄운다
+            list.lastOrNull()?.let { MediaView(it, Modifier.fillMaxSize(), crop = true) }
+            Box(Modifier.fillMaxSize().background(Color(0xA6080809)))
+            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BackCircle(goHome)
+                GlassBar(Modifier.weight(1f)) {
+                    Text(date.dot(), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("${list.size} / ${list.size}", fontSize = 13.sp, color = Keep, fontWeight = FontWeight.Bold)
+                }
+            }
+            val (prev, next) = remember(vm.items, vm.kind, vm.filter, decisions, date) { vm.sortJumps(date) }
+            val deleted = list.count { decisions[it.id] == Decision.DELETE }
+            val pending = vm.pendingDeletes().size
+            DateJumpSheet(
+                title = "${date.monthValue}월 ${date.dayOfMonth}일 정리 끝!",
+                subtitle = if (list.isEmpty()) "정리할 사진이 없어요" else "${list.size}장 중 ${list.size - deleted}장 남기고 ${deleted}장 지울 목록에",
+                accent = Keep, onAccent = OnKeep,
+                prev = prev, next = next,
+                onJump = { vm.openDate(it) },
+                modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                Text("이 날짜는 정리를 마쳤어요", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                BigButton("목록으로", Keep, OnKeep, Modifier.fillMaxWidth(), onClick = goHome)
-                if (vm.canUndo) BigButton("되돌리기", Surface, TextMain, Modifier.fillMaxWidth()) { vm.undo() }
-                BigButton("처음부터 다시 정리", Surface, TextMain, Modifier.fillMaxWidth()) { vm.resetDate(date) }
-                Text("이 날짜에서 고른 남기기·지우기 표시가 모두 초기화돼요", color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (pending > 0) {
+                        BigButton("지울 목록 ${pending}장 보기", Color(0x29FF6B5B), DelText, Modifier.weight(1f)) { vm.screen = Screen.Review }
+                    }
+                    BigButton("목록으로", Color(0x1AFFFFFF), TextMain, Modifier.weight(1f), onClick = goHome)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    if (vm.canUndo) TextButton(onClick = { vm.undo() }) { Text("되돌리기", color = TextSub) }
+                    if (list.isNotEmpty()) TextButton(onClick = { vm.resetDate(date) }) { Text("처음부터 다시 정리", color = TextSub) }
+                }
             }
         } else {
             val item = list[idx]
             val next = list.subList(idx + 1, list.size).firstOrNull { decisions[it.id] == null }
 
-            Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                // 다음 장을 뒤에 미리 깔아 두어 넘길 때 바로 보이게 한다
-                if (next != null) MediaView(next, Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)))
-                key(item.id) {
-                    SwipeCard(
-                        item,
-                        onKeep = { vm.decide(item.id, Decision.KEEP) },
-                        onDelete = { vm.decide(item.id, Decision.DELETE) },
-                    )
-                }
+            // 사진이 화면 전체를 채운다. 다음 장을 뒤에 깔아 두어 넘길 때 바로 보이게 한다
+            if (next != null) MediaView(next, Modifier.fillMaxSize())
+            key(item.id) {
+                SwipeCard(
+                    item,
+                    onKeep = { vm.decide(item.id, Decision.KEEP) },
+                    onDelete = { vm.decide(item.id, Decision.DELETE) },
+                    corner = 0.dp,
+                )
             }
+            PhotoScrim()
 
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("${timeLabel(item.takenAt)} · ${sizeLabel(item.size)}", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                if (item.kind == Kind.VIDEO) {
-                    OutlinedButton(onClick = { onPlay(item) }) { Text("재생") }
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BackCircle(goHome)
+                    GlassBar(Modifier.weight(1f)) {
+                        Text("${date.dot()} · ${timeLabel(item.takenAt)}", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("$done / ${list.size}", fontSize = 13.sp, color = TextSub)
+                    }
                 }
-                if (item.groupId != -1L) {
-                    Button(
-                        onClick = { vm.screen = Screen.Compare(item.groupId, date) },
-                        colors = ButtonDefaults.buttonColors(containerColor = TextMain, contentColor = Bg),
-                    ) {
-                        Text("비슷한 사진 ${vm.groupItems(item.groupId).size}장 비교", fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    if (item.kind == Kind.VIDEO) {
+                        Pill("▶ 재생", Modifier.clip(RoundedCornerShape(12.dp)).clickable { onPlay(item) }, bold = true)
+                    }
+                    if (item.groupId != -1L) {
+                        Pill(
+                            "비슷한 사진 ${vm.groupItems(item.groupId).size}장 비교",
+                            Modifier.clip(RoundedCornerShape(12.dp)).clickable { vm.screen = Screen.Compare(item.groupId, date) },
+                            bg = Keep, fg = OnKeep, bold = true,
+                        )
                     }
                 }
             }
-            Text(
-                "왼쪽으로 밀면 지우기 · 오른쪽으로 밀면 남기기",
-                color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+
+            ActionPanel(
+                hint = {
+                    Text("← 밀어서 지우기", fontSize = 12.sp, color = TextSub)
+                    Text(sizeLabel(item.size), fontSize = 12.sp, color = TextSub)
+                    Text("밀어서 남기기 →", fontSize = 12.sp, color = TextSub)
+                },
+                left = "지우기" to (Del to OnDel),
+                right = "남기기" to (Keep to OnKeep),
+                canUndo = vm.canUndo,
+                onLeft = { vm.decide(item.id, Decision.DELETE) },
+                onUndo = { vm.undo() },
+                onRight = { vm.decide(item.id, Decision.KEEP) },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
             )
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BigButton("지우기", Del, OnDel, Modifier.weight(1f)) { vm.decide(item.id, Decision.DELETE) }
-                BigButton("되돌리기", Surface, TextMain, Modifier.weight(1f), enabled = vm.canUndo) { vm.undo() }
-                BigButton("남기기", Keep, OnKeep, Modifier.weight(1f)) { vm.decide(item.id, Decision.KEEP) }
-            }
         }
     }
 }
@@ -129,6 +152,7 @@ fun SwipeCard(
     onDelete: () -> Unit,
     right: Triple<String, Color, Color> = Triple("남기기", Keep, OnKeep),
     left: Triple<String, Color, Color> = Triple("지우기", Del, OnDel),
+    corner: androidx.compose.ui.unit.Dp = 18.dp,
 ) {
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -161,12 +185,12 @@ fun SwipeCard(
                     scope.launch { offset.snapTo(offset.value + dx) }
                 }
             }
-            .clip(RoundedCornerShape(18.dp)),
+            .clip(RoundedCornerShape(corner)),
     ) {
         MediaView(item, Modifier.fillMaxSize())
         val p = (offset.value / (width * 0.25f)).coerceIn(-1f, 1f)
-        if (p > 0f) Stamp(right.first, right.second, right.third, Modifier.align(Alignment.TopStart).padding(20.dp).alpha(p))
-        if (p < 0f) Stamp(left.first, left.second, left.third, Modifier.align(Alignment.TopEnd).padding(20.dp).alpha(-p))
+        if (p > 0f) Stamp(right.first, right.second, right.third, Modifier.align(Alignment.CenterStart).padding(20.dp).alpha(p))
+        if (p < 0f) Stamp(left.first, left.second, left.third, Modifier.align(Alignment.CenterEnd).padding(20.dp).alpha(-p))
     }
 }
 

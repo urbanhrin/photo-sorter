@@ -68,7 +68,7 @@ fun BasketScreen(vm: AppViewModel, folderId: Long) {
 
     Column(Modifier.fillMaxSize()) {
         TopBar("바구니", null, goHome, action = if (!vm.basketAutoClear && f.items.isNotEmpty()) {
-            { TextButton(onClick = { confirmEmpty = true }) { Text("바구니 비우기", color = SundayRed, fontWeight = FontWeight.Bold) } }
+            { TextButton(onClick = { confirmEmpty = true }) { Text("바구니 비우기", color = DelText, fontWeight = FontWeight.Bold) } }
         } else null)
 
         // 폴더 탭
@@ -99,12 +99,12 @@ fun BasketScreen(vm: AppViewModel, folderId: Long) {
         if (f.copies.isNotEmpty()) {
             Row(
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp)).background(f.bg.copy(alpha = 0.35f))
+                    .clip(RoundedCornerShape(12.dp)).background(f.bg.copy(alpha = 0.16f))
                     .clickable { vm.screen = Screen.Collected(f.id) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("‘Swik ${f.name}’에 ${f.copies.size}장 모아둠", color = f.fg, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Text("보기 ›", color = f.fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("‘Swik ${f.name}’에 ${f.copies.size}장 모아둠", color = f.bg, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("보기 ›", color = f.bg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
 
@@ -149,7 +149,7 @@ fun BasketScreen(vm: AppViewModel, folderId: Long) {
             text = { Text("담아 둔 ${f.items.size}장이 바구니에서 빠져요. 사진은 그대로 있어요.") },
             confirmButton = {
                 TextButton(onClick = { confirmEmpty = false; vm.emptyBasket(f.id) }) {
-                    Text("비우기", color = OnDel, fontWeight = FontWeight.Bold)
+                    Text("비우기", color = DelText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text("취소", color = TextSub) } },
@@ -260,7 +260,5 @@ private fun ReorderGrid(vm: AppViewModel, f: PickFolder, list: List<MediaItem>, 
         }
     }
 }
-
-private val SundayRed = androidx.compose.ui.graphics.Color(0xFFB4533F)
 
 private fun shortDate(d: java.time.LocalDate) = "${d.monthValue}월 ${d.dayOfMonth}일"

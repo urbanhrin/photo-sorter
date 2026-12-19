@@ -42,9 +42,9 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val RangeFill = Color(0xFFFFF6D6)
-private val RangeEdge = Color(0xFFE5BE3A)
-private val SundayRed = Color(0xFFB4533F)
+private val RangeFill = Color(0x33F7D774)
+private val RangeEdge = Color(0xFFF7D774)
+private val SundayRed = Color(0xFFFF8F82)
 
 /** 기간으로 고르기: 오늘/이번 주/이번 달/지난달, 또는 달력에서 시작일과 끝날을 차례로 누른다 */
 @Composable
@@ -154,7 +154,7 @@ fun RangeScreen(vm: AppViewModel) {
                                     Text(
                                         "$n", fontSize = 14.sp,
                                         fontWeight = if (isEdge) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (d.dayOfWeek == DayOfWeek.SUNDAY && !isEdge) SundayRed else TextMain,
+                                        color = if (isEdge && inRange) Color(0xFF4A3A05) else if (d.dayOfWeek == DayOfWeek.SUNDAY) SundayRed else TextMain,
                                     )
                                 }
                                 counts[d]?.let { Text("${it}장", fontSize = 11.sp, color = TextSub) }

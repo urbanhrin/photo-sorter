@@ -88,7 +88,7 @@ fun TrashScreen(vm: AppViewModel) {
             text = { Text("${list.size}개가 영구 삭제되고 되살릴 수 없어요.") },
             confirmButton = {
                 TextButton(onClick = { confirmEmpty = false; vm.emptyTrash(list) }) {
-                    Text("비우기", color = OnDel, fontWeight = FontWeight.Bold)
+                    Text("비우기", color = DelText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

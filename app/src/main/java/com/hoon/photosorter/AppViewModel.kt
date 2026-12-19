@@ -180,6 +180,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 날짜 이동 창: 이 날짜 앞뒤로 가장 가까운 '아직 덜 본' 날짜 */
+    private fun neighbors(current: LocalDate, unfinished: (List<MediaItem>) -> Boolean): Pair<LocalDate?, LocalDate?> {
+        val open = visible().groupBy { it.date }.filter { unfinished(it.value) }.keys
+        return open.filter { it < current }.maxOrNull() to open.filter { it > current }.minOrNull()
+    }
+
+    /** 정리 모드: 덜 정리한 이전/다음 날짜 카드 */
+    fun sortJumps(current: LocalDate): Pair<JumpCard?, JumpCard?> {
+        val (p, n) = neighbors(current) { list -> list.any { decisions[it.id] == null } }
+        fun card(d: LocalDate?): JumpCard? = d?.let {
+            val list = itemsFor(it)
+            val done = list.count { m -> decisions[m.id] != null }
+            JumpCard(it, list.firstOrNull { m -> decisions[m.id] == null } ?: list.firstOrNull(),
+                "${list.size}장 · " + if (done == 0) "시작 전" else "${done * 100 / list.size}% 정리됨")
+        }
+        return card(p) to card(n)
+    }
+
+    /** 고르기 모드: 이 폴더 기준으로 덜 본 이전/다음 날짜 카드 */
+    fun pickJumps(current: LocalDate, f: PickFolder): Pair<JumpCard?, JumpCard?> {
+        val (p, n) = neighbors(current) { list -> list.any { !(f.photoOnly && it.kind == Kind.VIDEO) && it.id !in f.seen } }
+        fun card(d: LocalDate?): JumpCard? = d?.let {
+            val list = pickList(it, it, f)
+            val seen = list.count { m -> m.id in f.seen }
+            JumpCard(it, list.firstOrNull { m -> m.id !in f.seen } ?: list.firstOrNull(),
+                "${list.size}장 · " + if (seen == 0) "아직 안 봄" else "${seen}장 봄")
+        }
+        return card(p) to card(n)
+    }
+
     fun activeFolder(): PickFolder? = folders.find { it.id == activeFolderId } ?: folders.firstOrNull()
 
     fun folder(id: Long) = folders.find { it.id == id }

@@ -61,7 +61,7 @@ fun PickCompareScreen(vm: AppViewModel, groupId: Long, start: LocalDate, end: Lo
                     Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pill(
                             "${i + 1}" + if (on) " · ${f.name}에 담기" else "",
-                            bg = if (on) f.bg else Color(0xE6FFFFFF), fg = if (on) f.fg else TextSub, bold = true,
+                            bg = if (on) f.bg else Glass, fg = if (on) f.fg else TextSub, bold = true,
                         )
                         Pill(timeLabel(item.takenAt, withSeconds = true))
                     }

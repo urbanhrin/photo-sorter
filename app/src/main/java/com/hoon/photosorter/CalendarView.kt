@@ -38,14 +38,14 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val DoneBg = Color(0xFFDFF1E7)
-private val PartBg = Color(0xFFDCE8F8)
-private val PartBar = Color(0xFF6F8FBF)
-private val PartTrack = Color(0xFFC3D6EF)
-private val TodoBorder = Color(0xFFD9D1E2)
-private val TodoBg = Color(0xFFF4F0F7)
-private val SundayColor = Color(0xFFB4533F)
-private val EmptyDay = Color(0xFF9C95A6)
+private val DoneBg = Color(0x33D9F36B)
+private val PartBg = Color(0xFF1F1F23)
+private val PartBar = Color(0xFFD9F36B)
+private val PartTrack = Color(0xFF3A3A3C)
+private val TodoBorder = Color(0xFF3A3A3C)
+private val TodoBg = Color(0xFF1A1A1D)
+private val SundayColor = Color(0xFFFF8F82)
+private val EmptyDay = Color(0xFF4A4A4E)
 
 private enum class DayState { NONE, TODO, PART, DONE }
 
@@ -150,7 +150,7 @@ fun CalendarView(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Stat("완료", states.count { it == DayState.DONE }, DoneBg, Done, Modifier.weight(1f))
-                Stat("진행 중", states.count { it == DayState.PART }, PartBg, OnKeep, Modifier.weight(1f))
+                Stat("진행 중", states.count { it == DayState.PART }, PartBg, TextMain, Modifier.weight(1f))
                 Stat("시작 전", states.count { it == DayState.TODO }, TodoBg, TextMain, Modifier.weight(1f))
             }
         }
@@ -199,7 +199,7 @@ private fun DayCell(
                 fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 color = when (state) {
                     DayState.DONE -> Done
-                    DayState.PART -> OnKeep
+                    DayState.PART -> TextMain
                     else -> TextMain
                 },
             )
